@@ -1,0 +1,29 @@
+{
+  "name": "Get character (GraphQL)",
+  "method": "POST",
+  "url": "https://rickandmortyapi.com/graphql",
+  "headers": [],
+  "body_kind": "graphql",
+  "body": "",
+  "form": [],
+  "tests": [
+    {
+      "kind": "status",
+      "target": "",
+      "value": "200"
+    },
+    {
+      "kind": "json_path",
+      "target": "data.character.name",
+      "value": "Rick Sanchez"
+    }
+  ],
+  "params": [],
+  "auth_kind": "",
+  "auth_token": "",
+  "auth_user": "",
+  "auth_pass": "",
+  "auth_header": "",
+  "graphql_query": "query GetCharacter($id: ID!) {\n  character(id: $id) {\n    id\n    name\n    status\n  }\n}",
+  "graphql_variables": "{\n  \"id\": \"1\"\n}"
+}

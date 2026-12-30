@@ -1,0 +1,26 @@
+{
+  "name": "Create post",
+  "method": "POST",
+  "url": "{{baseUrl}}/posts",
+  "headers": [
+    {
+      "key": "Content-Type",
+      "value": "application/json"
+    }
+  ],
+  "body_kind": "raw",
+  "body": "{\n  \"title\": \"Brutus\",\n  \"body\": \"hello\",\n  \"userId\": 1\n}",
+  "form": [],
+  "tests": [
+    {
+      "kind": "status",
+      "target": "",
+      "value": "201"
+    },
+    {
+      "kind": "json_path",
+      "target": "title",
+      "value": "Brutus"
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "name": "Get users",
+  "method": "GET",
+  "url": "{{baseUrl}}/users",
+  "headers": [
+    {
+      "key": "Accept",
+      "value": "application/json"
+    }
+  ],
+  "body_kind": "none",
+  "body": "",
+  "form": [],
+  "tests": [
+    {
+      "kind": "status",
+      "target": "",
+      "value": "200"
+    },
+    {
+      "kind": "json_path",
+      "target": "0.id",
+      "value": "1"
+    }
+  ]
+}
