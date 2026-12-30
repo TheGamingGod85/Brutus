@@ -3,6 +3,12 @@
 A fast, native API client in Rust — like Postman/Bruno, but a single small
 `.exe`/binary with no Electron, no WebView and no Node. Opens instantly.
 
+The UI follows the **Brutus — API Studio** design from Stitch
+(https://stitch.google.com/projects/11667946101247573770): charcoal surfaces
+(`#121316`…`#353842`), sky primary (`#5CC8FF`/`#0284C7`), orange secondary,
+the design's logo (`assets/logo.jpg`), and embedded fonts — Instrument Sans,
+Red Hat Text and Spline Sans Mono (OFL, see `assets/fonts/OFL.txt`).
+
 ## Features (v1)
 
 - Requests stored as **plain JSON files** in a collection folder — one file per
@@ -26,6 +32,34 @@ A fast, native API client in Rust — like Postman/Bruno, but a single small
   real Postman `pm.test(...)` scripts.
 - HTTPS via your OS TLS stack (Windows Schannel / Linux OpenSSL) — no bundled
   crypto, no OpenSSL source builds on Windows.
+- **Run all** (GUI runner with pass/fail summary) and a **headless CLI
+  runner** for CI: `brutus --run <collection> [--env NAME]` prints per-request
+  results and exits non-zero on any failure. `Ctrl+Shift+R` also runs all.
+- **Extractors**: after a send, save a JSON path or header into a variable
+  (e.g. login → `data.token` → `{{token}}`), optionally persisted to the
+  active environment file. Works in GUI, Run all and CLI (chaining).
+- **Imports** (top-bar Import menu / import dialog): Postman Collection v2.1,
+  Bruno collections (`.bru` files + environments), OpenAPI 3.x / Swagger
+  (JSON or YAML, also via spec URL), and pasted **cURL** commands — all
+  converted into Brutus's plain-JSON storage. Tests in imported Postman/Bruno
+  scripts are converted to Brutus assertions where recognised.
+- **Dynamic variables**: `{{$timestamp}}`, `{{$timestampMs}}`,
+  `{{$isoTimestamp}}`, `{{$guid}}`/`{{$randomUUID}}`, `{{$randomInt}}`,
+  `{{$randomEmail}}`, `{{$randomString}}`, `{{$randomBoolean}}`,
+  `{{$randomFirstName}}`, `{{$randomLastName}}` — generated at send time.
+- **Code snippets**: Copy as cURL / fetch / Python `requests` / Go / Axios.
+- **Multipart form-data** bodies with file uploads, per-request **proxy**
+  and **client certificate** (combined PEM) in the Settings tab.
+- **Golden responses**: capture a response as golden; later sends diff
+  against it line-by-line in the Test Results panel.
+- **GraphQL introspection**: fetch the schema, browse `Type.field` names and
+  click to insert fields into the query.
+- **Response QoL**: syntax-highlighted code view with line numbers, search
+  inside the response, copy body, save/download the raw body (binary-safe),
+  and a Recent (history) list in the sidebar.
+- **Command palette** (`Ctrl+K` / rail button): fuzzy-pick requests with
+  keyboard navigation, plus actions — run all (`Ctrl+Shift+R`), import
+  (`Ctrl+I`), switch environment (`Ctrl+E`).
 
 ## Build & run
 
@@ -111,33 +145,25 @@ it to that collection's `.gitignore` (e.g. `environments/local.json`) and keep
 a committed `dev.json` with placeholders only. There is no built-in secret
 encryption in v1.
 
-## Quality-of-life roadmap (suggested next, in priority order)
+## CLI runner
 
-1. **Headless CLI runner for CI** — `brutus --run <collection> --env dev`
-   runs every request + test, prints a pass/fail summary and exits non-zero
-   on failure. Same binary, no GUI needed in pipelines.
-2. **Run-all in the GUI** — run the whole collection and show one summary
-   (passed/failed/duration), instead of pressing Send per request.
-3. **Variable extraction / chaining** — "on response, save `data.token` to
-   variable `token`": login → grab token → use it in the next request.
-4. **Import** — Postman collection export, Bruno collections, *import cURL*
-   from the clipboard, and generating requests from an **OpenAPI** spec.
-5. **Code snippets** — Copy as fetch / Python `requests` / Go / Axios
-   (cURL copy already exists; snippets are the same data, other templates).
-6. **Dynamic variables** — `{{$timestamp}}`, `{{$guid}}`, `{{$randomInt}}`,
-   `{{$randomEmail}}`… generated at send time.
-7. **History + response QoL** — recent Sends per collection, search inside
-   the response body, save/download the raw response (incl. binary files).
-8. **Multipart file upload**, per-request proxy / client-certificate options.
-9. **GraphQL introspection** — fetch schema and autocomplete fields.
-10. **Golden-response diff** — pin a response as "expected" and diff later
-    runs against it for regression checks.
+```sh
+brutus --run <collection> [--env NAME]   # NAME defaults to dev.json if present
+```
 
-No licensing system, no paywall, no account — by design, forever. Everything
-above is additive on top of the plain-JSON storage format.
+Runs every request in the collection (with extractor chaining), prints
+`PASS`/`FAIL` per request with test counts, and exits `0` only if every
+request succeeded and every test passed (`1` failures, `2` usage/IO errors).
+Wire it into CI:
+
+```yaml
+- run: ./brutus --run ./brutus --env ci
+```
 
 ## Not in v1 (deliberately)
 
-JS scripting (Bruno-style), OAuth2 flows, cookie jar, multipart/file upload,
-Postman/Bruno *import*, request history, collection runner. The storage
-format leaves room for all of these; they're additive, not rewrites.
+JS scripting (Bruno-style), OAuth2 flows, cookie jar, and GraphQL schema
+*autocomplete* (introspection listing + click-to-insert ships instead). The
+storage format leaves room for all of these; they're additive, not rewrites.
+
+No licensing system, no paywall, no account — by design, forever.
