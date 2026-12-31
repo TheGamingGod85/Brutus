@@ -35,8 +35,20 @@ pub fn collect_json(dir: &Path, out: &mut Vec<PathBuf>) {
     }
 }
 
+/// Command that never flashes a console window on Windows (GUI apps have
+/// no console; children like git.exe would each pop one up briefly).
+pub fn quiet_command(program: &str) -> Command {
+    let mut c = Command::new(program);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        c.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    }
+    c
+}
+
 pub fn git_out(dir: &Path, args: &[&str]) -> Option<String> {
-    let o = Command::new("git")
+    let o = quiet_command("git")
         .arg("-C")
         .arg(dir)
         .args(args)

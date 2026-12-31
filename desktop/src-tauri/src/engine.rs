@@ -657,8 +657,20 @@ pub fn collect_json(dir: &Path, out: &mut Vec<PathBuf>) {
     }
 }
 
+/// Command that never flashes a console window on Windows (GUI apps have
+/// no console; children like git.exe would each pop one up briefly).
+pub fn quiet_command(program: &str) -> Command {
+    let mut c = Command::new(program);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        c.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    }
+    c
+}
+
 pub fn git_out(dir: &Path, args: &[&str]) -> Option<String> {
-    let o = Command::new("git")
+    let o = quiet_command("git")
         .arg("-C")
         .arg(dir)
         .args(args)
@@ -2244,7 +2256,7 @@ fn open_collection_inner(inner: &mut Inner, p: PathBuf) {
 }
 
 fn avatar_initials() -> String {
-    if let Ok(o) = Command::new("git").args(["config", "user.name"]).output() {
+    if let Ok(o) = quiet_command("git").args(["config", "user.name"]).output() {
         let name = String::from_utf8_lossy(&o.stdout).trim().to_string();
         let initials: String = name
             .split(|c: char| !c.is_alphanumeric())
@@ -2557,7 +2569,7 @@ pub async fn init_project_here(state: tauri::State<'_, AppState>) -> Result<serd
     let git_note = if git_out(&folder, &["rev-parse", "--show-toplevel"]).is_some() {
         "using your existing Git repository".to_string()
     } else {
-        match Command::new("git").arg("-C").arg(&folder).arg("init").output() {
+        match quiet_command("git").arg("-C").arg(&folder).arg("init").output() {
             Ok(o) if o.status.success() => "initialized a new Git repository here".into(),
             Ok(o) => format!("git init failed: {}", String::from_utf8_lossy(&o.stderr).trim()),
             Err(e) => format!("git not found ({e}); run `git init` yourself"),
@@ -2931,7 +2943,7 @@ pub async fn git_commit(
         inner.collection.clone().ok_or("Open a collection first")?
     };
     let msg_out = tauri::async_runtime::spawn_blocking(move || -> String {
-        let add = Command::new("git").arg("-C").arg(&col).args(["add", "-A"]).output();
+        let add = quiet_command("git").arg("-C").arg(&col).args(["add", "-A"]).output();
         match add {
             Ok(o) if o.status.success() => {}
             Ok(o) => return String::from_utf8_lossy(&o.stderr).trim().to_string(),
@@ -2942,7 +2954,7 @@ pub async fn git_commit(
         } else {
             message.trim().to_string()
         };
-        match Command::new("git").arg("-C").arg(&col).args(["commit", "-m", &msg]).output() {
+        match quiet_command("git").arg("-C").arg(&col).args(["commit", "-m", &msg]).output() {
             Ok(o) => {
                 let mut text = String::from_utf8_lossy(&o.stdout).to_string();
                 text.push_str(&String::from_utf8_lossy(&o.stderr));

@@ -113,7 +113,7 @@ impl App {
             import_fetch_rx: None,
         };
         // Avatar initials from your configured Git name (rail, like the design).
-        if let Ok(o) = Command::new("git").args(["config", "user.name"]).output() {
+        if let Ok(o) = quiet_command("git").args(["config", "user.name"]).output() {
             let name = String::from_utf8_lossy(&o.stdout).trim().to_string();
             let initials: String = name
                 .split(|c: char| !c.is_alphanumeric())
@@ -486,7 +486,7 @@ impl App {
 
     pub(crate) fn commit(&mut self) {
         let Some(col) = self.collection.clone() else { return };
-        let ok_add = Command::new("git")
+        let ok_add = quiet_command("git")
             .arg("-C")
             .arg(&col)
             .args(["add", "-A"])
@@ -507,7 +507,7 @@ impl App {
         } else {
             self.commit_msg.trim().to_string()
         };
-        match Command::new("git")
+        match quiet_command("git")
             .arg("-C")
             .arg(&col)
             .args(["commit", "-m", &msg])
@@ -547,7 +547,7 @@ impl App {
         let git_note = if git_out(&folder, &["rev-parse", "--show-toplevel"]).is_some() {
             "using your existing Git repository".to_string()
         } else {
-            match Command::new("git").arg("-C").arg(&folder).arg("init").output() {
+            match quiet_command("git").arg("-C").arg(&folder).arg("init").output() {
                 Ok(o) if o.status.success() => "initialized a new Git repository here".into(),
                 Ok(o) => format!(
                     "git init failed: {}",
