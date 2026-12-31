@@ -241,7 +241,8 @@ details.schema-list summary{cursor:pointer;font-weight:600;font-size:13px;paddin
   #mainWrap{padding-bottom:60px}
   #sidebar{position:fixed;left:0;top:0;bottom:0;width:min(300px,86vw);z-index:180;transform:translateX(-102%);transition:transform .25s ease;box-shadow:12px 0 32px rgba(0,0,0,.5)}
   #sidebar.open{transform:none}
-  #topbar{padding:0 10px;gap:6px}
+  #topbar{padding:env(safe-area-inset-top,0px) 10px 0;gap:6px}
+  #sidebar{padding-top:calc(12px + env(safe-area-inset-top,0px))}
   #btnNewProject,#btnExport,#btnOpen,#btnImportMenu{display:none}
   #reqRow{flex-wrap:wrap}
   #reqName{flex:1 1 130px;width:auto;min-width:0}
