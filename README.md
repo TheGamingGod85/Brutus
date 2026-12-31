@@ -212,18 +212,23 @@ All output goes to stdout as JSON-RPC; logs would go to stderr.
 ## Branching
 
 - **`main`** — release branch only. It always holds the latest released
-  build; the Release workflow runs from here (push a `v*` tag, or run it
-  manually from the Actions tab).
+  build; any push to it automatically runs the Release workflow (which
+  also runs on `v*` tags and manual dispatch).
 - **`dev`** — integration branch where finished work lands.
-- **`dev/<feature-name>`** — one branch per feature, cut from `dev`
-  (e.g. `dev/oauth2`, `dev/mock-server-ui`). Merge back into `dev` when
-  done, then delete the feature branch.
+- **`dev-<feature-name>`** — one branch per feature, cut from `dev`
+  (e.g. `dev-oauth2`, `dev-mock-server-ui`; git cannot host `dev` and
+  `dev/<name>` side by side, so features use the `dev-` prefix). Merge
+  back into `dev` when done, then **delete the feature branch**
+  (`git branch -d dev-<name>`, plus `git push origin --delete dev-<name>`
+  if it was pushed) so only `dev` and `main` remain.
 
-Typical flow: branch `dev/<feature>` from `dev` → work → merge into `dev` →
-when a release is ready, fast-forward `main` to `dev`
-(`git checkout main && git merge --ff-only dev`), tag `vX.Y.Z`, push — the
-Release action then builds and publishes the binaries. No direct commits
-on `main`.
+Typical flow: branch `dev-<feature>` from `dev` → work → merge into `dev`
+→ delete the feature branch → when a release is ready, fast-forward
+`main` to `dev` (`git checkout main && git merge --ff-only dev`), tag
+`vX.Y.Z`, push — the Release action then builds and publishes the
+binaries. No direct commits on `main`. Note: any push to `main` (incl. a
+promotion fast-forward) automatically runs the Release workflow and
+publishes a dated release.
 
 ## CLI runner
 
