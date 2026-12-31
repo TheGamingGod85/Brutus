@@ -60,6 +60,21 @@ Red Hat Text and Spline Sans Mono (OFL, see `assets/fonts/OFL.txt`).
 - **Command palette** (`Ctrl+K` / rail button): fuzzy-pick requests with
   keyboard navigation, plus actions — run all (`Ctrl+Shift+R`), import
   (`Ctrl+I`), switch environment (`Ctrl+E`).
+- **Environment selector** (rail bottom, `Ctrl+E`): switch between every
+  `environments/*.json` file — `production`, `staging`, `local-dev`, or any
+  custom name you create — with `globals.json` merged underneath.
+- **Tauri desktop app** (`desktop/`): the Stitch screens implemented as a
+  web frontend on the same Rust engine — Workspace home, Request Builder,
+  Collection Runner, Environments & Variables, History & Network Console,
+  API Docs & Schema, Monitors & Mock Servers, Workspace Settings, command
+  palette and import dialog — with custom dropdowns and right-click context
+  menus throughout, the design logo (incl. transparent PNG) and a splash
+  screen. The egui app at the repo root remains as a fast native alternative;
+  both share identical collection files.
+- **MCP server for AI agents** (`brutus-mcp`, stdio JSON-RPC): 19 tools to
+  list/search/get/create/update/delete/send requests, run-all, manage
+  environments and history, import/export, and render snippets. See
+  "MCP server" below.
 
 ## Build & run
 
@@ -144,6 +159,71 @@ Environment files are plain JSON. If an environment holds tokens/secrets, add
 it to that collection's `.gitignore` (e.g. `environments/local.json`) and keep
 a committed `dev.json` with placeholders only. There is no built-in secret
 encryption in v1.
+
+### Tauri desktop app
+
+```bat
+:: Windows (uses scripts\build-desktop.cmd for the EWDK INCLUDE/PATH fix):
+scripts\build-desktop.cmd build --release --manifest-path desktop\src-tauri\Cargo.toml
+:: -> desktop\src-tauri\target\release\brutus-desktop.exe (+ brutus-mcp.exe)
+```
+
+```sh
+# Linux (Fedora; Debian/Ubuntu package names differ slightly):
+sudo dnf install webkit2gtk4.1-devel libsoup3-devel gtk3-devel librsvg2-devel \
+  libappindicator-gtk3-devel openssl-devel libx11-devel libxcb-devel \
+  wayland-devel libxkbcommon-devel mesa-libGL-devel patchelf
+cargo build --release --manifest-path desktop/src-tauri/Cargo.toml
+```
+
+The Tauri backend (`desktop/src-tauri/src/engine.rs`) is assembled from the
+shared egui engine plus `desktop/src-tauri/tauri_backend.rs` by
+`scripts/assemble-engine.py` — re-run it after editing either source. Both
+apps read/write the same collections, environments, config and history files.
+
+## MCP server (for AI agents)
+
+`brutus-mcp` speaks MCP over stdio (JSON-RPC 2.0, protocol 2024-11-05) and
+shares the same engine and collection storage as the apps. Tools:
+`list_requests`, `search_requests`, `get_request`, `create_request`,
+`update_request`, `delete_request`, `send_request`, `run_all`,
+`list_environments`, `get_environment`, `set_environment`,
+`set_environment_var`, `list_history`, `open_collection`, `export_postman`,
+`import_curl`, `import_file`, `import_bruno`, `snippet`.
+
+Register it with your agent (OpenCode example — adjust the paths):
+
+```json
+{
+  "mcp": {
+    "brutus": {
+      "type": "local",
+      "command": ["D:\\path\\to\\Brutus\\dist\\brutus-mcp.exe", "D:\\path\\to\\your-collection"],
+      "enabled": true
+    }
+  }
+}
+```
+
+Passing a collection path as the first argument opens it on startup;
+otherwise the last-opened collection from `brutus-config.json` is used.
+All output goes to stdout as JSON-RPC; logs would go to stderr.
+
+## Branching
+
+- **`main`** — release branch only. It always holds the latest released
+  build; the Release workflow runs from here (push a `v*` tag, or run it
+  manually from the Actions tab).
+- **`dev`** — integration branch where finished work lands.
+- **`dev/<feature-name>`** — one branch per feature, cut from `dev`
+  (e.g. `dev/oauth2`, `dev/mock-server-ui`). Merge back into `dev` when
+  done, then delete the feature branch.
+
+Typical flow: branch `dev/<feature>` from `dev` → work → merge into `dev` →
+when a release is ready, fast-forward `main` to `dev`
+(`git checkout main && git merge --ff-only dev`), tag `vX.Y.Z`, push — the
+Release action then builds and publishes the binaries. No direct commits
+on `main`.
 
 ## CLI runner
 
