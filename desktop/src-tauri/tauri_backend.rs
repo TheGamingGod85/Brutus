@@ -23,6 +23,9 @@ impl Default for Settings {
 }
 
 fn settings_path() -> PathBuf {
+    if let Some(dir) = data_dir() {
+        return dir.join("brutus-settings.json");
+    }
     if let Ok(exe) = std::env::current_exe() {
         if let Some(dir) = exe.parent() {
             return dir.join("brutus-settings.json");
@@ -182,6 +185,7 @@ pub struct Inner {
     pub history: Vec<HistoryEntry>,
     pub settings: Settings,
     pub mocks: std::collections::HashMap<String, Mock>,
+    pub data_dir: Option<PathBuf>,
 }
 
 pub struct AppState {
@@ -439,6 +443,16 @@ fn apply_extracted_inner(inner: &mut Inner, extracted: &[(String, String, bool)]
 
 impl AppState {
     pub fn new() -> Self {
+        Self::build(None)
+    }
+
+    pub fn new_with_data_dir(dir: PathBuf) -> Self {
+        let _ = std::fs::create_dir_all(&dir);
+        std::env::set_var("BRUTUS_DATA_DIR", &dir);
+        Self::build(Some(dir))
+    }
+
+    fn build(data_dir: Option<PathBuf>) -> Self {
         let mut inner = Inner {
             collection: None,
             entries: Vec::new(),
@@ -452,12 +466,27 @@ impl AppState {
             history: load_history(),
             settings: load_settings(),
             mocks: std::collections::HashMap::new(),
+            data_dir,
         };
-        let initial = std::env::args()
+        let mut initial = std::env::args()
             .nth(1)
             .map(PathBuf::from)
             .filter(|p| p.is_dir())
             .or_else(load_config);
+        // Mobile has no folder picker: seed a writable default collection in app storage.
+        if initial.is_none() && cfg!(any(mobile, target_os = "android", target_os = "ios")) {
+            if let Some(dir) = &inner.data_dir {
+                let brutus = dir.join("brutus");
+                let env_dir = brutus.join("environments");
+                if std::fs::create_dir_all(&env_dir).is_ok() {
+                    let dev = env_dir.join("dev.json");
+                    if !dev.exists() {
+                        let _ = std::fs::write(&dev, "{}\n");
+                    }
+                    initial = Some(brutus);
+                }
+            }
+        }
         if let Some(p) = initial {
             open_collection_inner(&mut inner, p);
         }
@@ -469,6 +498,7 @@ impl AppState {
     }
 }
 
+#[cfg(not(any(mobile, target_os = "android", target_os = "ios")))]
 async fn pick_folder_blocking(title: String) -> Result<Option<PathBuf>, String> {
     tauri::async_runtime::spawn_blocking(move || {
         rfd::FileDialog::new().set_title(&title).pick_folder()
@@ -477,6 +507,12 @@ async fn pick_folder_blocking(title: String) -> Result<Option<PathBuf>, String> 
     .map_err(|e| e.to_string())
 }
 
+#[cfg(any(mobile, target_os = "android", target_os = "ios"))]
+async fn pick_folder_blocking(_title: String) -> Result<Option<PathBuf>, String> {
+    Ok(None)
+}
+
+#[cfg(not(any(mobile, target_os = "android", target_os = "ios")))]
 async fn pick_file_blocking(
     title: String,
     filters: Vec<(String, Vec<String>)>,
@@ -490,6 +526,14 @@ async fn pick_file_blocking(
     })
     .await
     .map_err(|e| e.to_string())
+}
+
+#[cfg(any(mobile, target_os = "android", target_os = "ios"))]
+async fn pick_file_blocking(
+    _title: String,
+    _filters: Vec<(String, Vec<String>)>,
+) -> Result<Option<PathBuf>, String> {
+    Ok(None)
 }
 
 #[tauri::command]
@@ -515,13 +559,26 @@ pub async fn open_collection(state: tauri::State<'_, AppState>) -> Result<serde_
 
 #[tauri::command]
 pub async fn init_project_here(state: tauri::State<'_, AppState>) -> Result<serde_json::Value, String> {
-    let Some(folder) = pick_folder_blocking(
+    let folder = match pick_folder_blocking(
         "Choose your PROJECT folder — Brutus creates a 'brutus' folder inside it".into(),
     )
     .await?
-    else {
-        let inner = state.lock()?;
-        return Ok(snapshot_value(&inner));
+    {
+        Some(p) => p,
+        None if cfg!(any(mobile, target_os = "android", target_os = "ios")) => {
+            let dir = { state.lock()?.data_dir.clone() };
+            match dir {
+                Some(d) => d,
+                None => {
+                    let inner = state.lock()?;
+                    return Ok(snapshot_value(&inner));
+                }
+            }
+        }
+        None => {
+            let inner = state.lock()?;
+            return Ok(snapshot_value(&inner));
+        }
     };
     let brutus_dir = folder.join("brutus");
     let env_dir = brutus_dir.join("environments");
@@ -954,6 +1011,7 @@ pub async fn export_postman(state: tauri::State<'_, AppState>) -> Result<serde_j
     .await;
     let _ = picked;
     // Save dialog (rfd save_file needs its own blocking call).
+    #[cfg(not(any(mobile, target_os = "android", target_os = "ios")))]
     let path_opt = tauri::async_runtime::spawn_blocking(move || {
         rfd::FileDialog::new()
             .set_title("Export Postman collection")
@@ -963,6 +1021,8 @@ pub async fn export_postman(state: tauri::State<'_, AppState>) -> Result<serde_j
     })
     .await
     .map_err(|e| e.to_string())?;
+    #[cfg(any(mobile, target_os = "android", target_os = "ios"))]
+    let path_opt: Option<PathBuf> = Some(col.join("brutus-postman-collection.json"));
     let Some(path) = path_opt else {
         return Ok(serde_json::json!({"cancelled": true}));
     };

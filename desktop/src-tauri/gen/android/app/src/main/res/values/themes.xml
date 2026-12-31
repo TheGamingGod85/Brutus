@@ -1,0 +1,9 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Base application theme. -->
+    <style name="Theme.brutus_desktop" parent="Theme.Material3.DayNight.NoActionBar">
+        <!-- Dark Brutus background so startup shows the splash colour, not white. -->
+        <item name="android:windowBackground">#121316</item>
+        <item name="android:statusBarColor">#121316</item>
+        <item name="android:navigationBarColor">#0C0D10</item>
+    </style>
+</resources>

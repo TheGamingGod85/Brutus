@@ -2,9 +2,22 @@
 
 pub mod engine;
 
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    use tauri::Manager;
     tauri::Builder::default()
-        .manage(engine::AppState::new())
+        .setup(|app| {
+            #[cfg(any(mobile, target_os = "android", target_os = "ios"))]
+            {
+                let dir = app.path().app_data_dir().unwrap_or_default();
+                app.manage(engine::AppState::new_with_data_dir(dir));
+            }
+            #[cfg(not(any(mobile, target_os = "android", target_os = "ios")))]
+            {
+                app.manage(engine::AppState::new());
+            }
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             engine::init,
             engine::open_collection,

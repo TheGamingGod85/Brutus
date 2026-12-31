@@ -60,6 +60,7 @@ label.f-label{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px}
 .rail-btn{width:44px;height:44px;border-radius:var(--radius-md);display:flex;align-items:center;justify-content:center;font-size:19px;color:var(--muted)}
 .rail-btn:hover{background:var(--high);color:var(--fg)}
 .rail-btn.active{background:var(--high);color:var(--primary)}
+.rail-btn svg{width:21px;height:21px;display:block}
 .rail-bottom{margin-top:auto;display:flex;flex-direction:column;align-items:center;gap:8px}
 #envSelectBtn{max-width:56px;font-size:11px;padding:5px 6px;border-radius:var(--radius);background:var(--high);border:1px solid var(--ov);color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #envSelectBtn:hover{border-color:var(--outline)}
@@ -89,6 +90,7 @@ details[open].side-sec summary::before{content:'▾ '}
 #topbar{height:52px;flex:0 0 52px;display:flex;align-items:center;gap:8px;padding:0 14px;border-bottom:1px solid var(--ov);background:var(--bg)}
 #topbar .logo{width:24px;height:24px;border-radius:6px}
 .crumb{display:flex;align-items:center;gap:7px;font-size:15px}
+.chev{display:inline-block;width:7px;height:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);margin-left:7px;vertical-align:middle;position:relative;top:-2px}
 .crumb .sep{color:var(--muted)}
 .top-actions{margin-left:auto;display:flex;gap:8px;align-items:center}
 .view{display:none;flex:1;overflow:hidden;flex-direction:column;min-height:0}
@@ -217,6 +219,60 @@ body[data-view="docs"] #view-docs, body[data-view="monitors"] #view-monitors, bo
 .diff-add{color:var(--success)} .diff-del{color:var(--error)}
 details.schema-list summary{cursor:pointer;font-weight:600;font-size:13px;padding:6px 0}
 .secret-input{font-family:'Spline Sans Mono',monospace}
+#envSelectMobile{display:none}
+#btnSidebarMobile{display:none}
+/* Narrow desktop */
+@media (max-width:1100px){
+  #sidebar{width:232px;flex-basis:232px}
+  .stat-cards{grid-template-columns:repeat(2,1fr)}
+}
+/* Mobile / Android (Tauri WebView ~360-430px wide): bottom nav bar + drawer sidebar, wrapping rows, no fixed-width overflow */
+@media (max-width:840px){
+  #rail{position:fixed;left:0;right:0;bottom:0;top:auto;width:auto;height:60px;flex-direction:row;justify-content:space-around;padding:6px 10px calc(6px + env(safe-area-inset-bottom));border-right:0;border-top:1px solid var(--ov);z-index:150}
+  #rail .rail-logo,#rail .rail-name,#envSelectBtn{display:none}
+  .rail-btn{flex:1 1 0;min-width:0;width:auto;height:44px;padding:0}
+  #rail .rail-bottom{margin:0;flex:0 0 auto;flex-direction:row;align-items:center;gap:8px}
+  input,select,textarea{max-width:100%}
+  .row-flex{flex-wrap:wrap}
+  .setting-row{flex-wrap:wrap}
+  .menu{max-width:min(340px,calc(100vw - 16px))}
+  #envSelectMobile{display:block!important;max-width:118px}
+  #btnSidebarMobile{display:inline-flex!important}
+  #mainWrap{padding-bottom:60px}
+  #sidebar{position:fixed;left:0;top:0;bottom:0;width:min(300px,86vw);z-index:180;transform:translateX(-102%);transition:transform .25s ease;box-shadow:12px 0 32px rgba(0,0,0,.5)}
+  #sidebar.open{transform:none}
+  #topbar{padding:0 10px;gap:6px}
+  #btnNewProject,#btnExport,#btnOpen,#btnImportMenu{display:none}
+  #reqRow{flex-wrap:wrap}
+  #reqName{flex:1 1 130px;width:auto;min-width:0}
+  #reqUrl{flex:1 1 100%;order:5;min-width:0}
+  #btnSend{flex:1 1 auto}
+  .tab-panel{padding:12px 10px}
+  #responsePanel{height:240px}
+  .split{flex-direction:column}
+  .sublist{width:auto;flex:0 0 auto;max-height:38%;border-right:0;border-bottom:1px solid var(--ov)}
+  .cards-grid{grid-template-columns:1fr}
+  .stat-cards{grid-template-columns:repeat(2,1fr)}
+  .page{padding:16px}
+  .tbl{display:block;overflow-x:auto;white-space:nowrap}
+  .modal,.palette-panel{width:94vw}
+  .dropzone{padding:18px}
+  .kv-row{flex-wrap:wrap}
+  .kv-row .input{min-width:110px}
+  #toast{left:12px;right:12px;bottom:72px;max-width:none}
+  .detail{padding:16px}
+  .resp-toolbar{flex-wrap:wrap}
+}
+@media (max-width:480px){
+  #reqName{flex-basis:100%}
+  #responsePanel{height:220px}
+  .top-actions .btn{padding:6px 9px;font-size:12px}
+  #avatarBtn{display:none}
+  .method-btn{min-width:88px}
+  #homeRecentTbl th:nth-child(2),#homeRecentTbl td:nth-child(2),#homeRecentTbl th:nth-child(5),#homeRecentTbl td:nth-child(5){display:none}
+  #envVarsTbl th{width:auto!important}
+  #envVarsTbl th:nth-child(2),#envVarsTbl td:nth-child(2),#envVarsTbl th:nth-child(3),#envVarsTbl td:nth-child(3){display:none}
+}
 </style>
 </head>
 <body data-view="builder">
@@ -231,17 +287,17 @@ details.schema-list summary{cursor:pointer;font-weight:600;font-size:13px;paddin
 <nav id="rail">
   <img class="rail-logo" src="assets/logo.png" alt="Brutus">
   <div class="rail-name">Brutus</div>
-  <button class="rail-btn" data-view-btn="home" title="Home">⌂</button>
-  <button class="rail-btn" data-view-btn="builder" title="Requests">⇄</button>
-  <button class="rail-btn" data-view-btn="runner" title="Runner">▶</button>
-  <button class="rail-btn" data-view-btn="environments" title="Environments">⚙</button>
-  <button class="rail-btn" data-view-btn="docs" title="API Docs">▤</button>
-  <button class="rail-btn" data-view-btn="history" title="History">↺</button>
-  <button class="rail-btn" data-view-btn="monitors" title="Monitors &amp; Mocks">♥</button>
-  <button class="rail-btn" data-view-btn="settings" title="Settings">☰</button>
+  <button class="rail-btn" data-view-btn="home" title="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/></svg></button>
+  <button class="rail-btn" data-view-btn="builder" title="Requests"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h12M13.5 5 16.5 8l-3 3"/><path d="M20 16H8M10.5 13 7.5 16l3 3"/></svg></button>
+  <button class="rail-btn" data-view-btn="runner" title="Runner"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7.5 5.5 19 12l-11.5 6.5z"/></svg></button>
+  <button class="rail-btn" data-view-btn="environments" title="Environments"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4.5 7h8M17.5 7h2M4.5 17h3M12.5 17h7"/><circle cx="15" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg></button>
+  <button class="rail-btn" data-view-btn="docs" title="API Docs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="3.5" width="12" height="17" rx="1.5"/><path d="M9 8.5h6M9 12h6M9 15.5h4"/></svg></button>
+  <button class="rail-btn" data-view-btn="history" title="History"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.6 8.6A8 8 0 1 1 4.2 13"/><path d="M4.2 4.2v4.6h4.6"/><path d="M12 8v4.2l3 1.8"/></svg></button>
+  <button class="rail-btn" data-view-btn="monitors" title="Monitors &amp; Mocks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-6 4 12 2.5-6H21"/></svg></button>
+  <button class="rail-btn" data-view-btn="settings" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 3.8v2.7M12 17.5v2.7M3.8 12h2.7M17.5 12h2.7M6.2 6.2l1.9 1.9M15.9 15.9l1.9 1.9M17.8 6.2l-1.9 1.9M8.1 15.9l-1.9 1.9"/></svg></button>
   <div class="rail-bottom">
     <button id="envSelectBtn" title="Environment">No env</button>
-    <button class="kbd-btn" id="railPaletteBtn" title="Command palette">⌘K</button>
+    <button class="kbd-btn" id="railPaletteBtn" title="Command palette (Ctrl+K)"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></button>
     <button class="avatar" id="avatarBtn" title="Local workspace">B</button>
   </div>
 </nav>
@@ -252,12 +308,12 @@ details.schema-list summary{cursor:pointer;font-weight:600;font-size:13px;paddin
     <span style="font-weight:600">Collections</span>
     <span class="muted" id="entryCount">0</span>
     <span class="sp"></span>
-    <button class="icon-btn" id="btnRefresh" title="Refresh">↻</button>
+    <button class="icon-btn" id="btnRefresh" title="Refresh"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20.5 3.5v4.6h-4.6"/></svg></button>
     <button class="icon-btn" id="btnNewReq" title="New request">+</button>
   </div>
   <div id="folderChip" class="hidden row-flex">
     <span class="badge primary" id="folderChipLabel"></span>
-    <button class="icon-btn" id="folderChipX" title="Clear folder filter">✕</button>
+    <button class="icon-btn" id="folderChipX" title="Clear folder filter">×</button>
   </div>
   <div id="entryList" style="overflow-y:auto;min-height:60px"></div>
   <button class="btn" id="btnRunAll" style="justify-content:center">▶ Run all requests</button>
@@ -299,9 +355,11 @@ details.schema-list summary{cursor:pointer;font-weight:600;font-size:13px;paddin
     <div class="crumb">
       <span style="font-weight:600">Brutus</span>
       <span class="sep">/</span>
-      <button id="crumbBtn" style="font-weight:600;font-size:15px">No collection ⌄</button>
+      <button id="crumbBtn" style="font-weight:600;font-size:15px">No collection<span class="chev"></span></button>
     </div>
     <div class="top-actions">
+      <button class="icon-btn" id="btnSidebarMobile" title="Collections">☰</button>
+      <select class="sel" id="envSelectMobile" title="Environment"></select>
       <button class="btn" id="btnOpen">Open collection…</button>
       <button class="btn" id="btnNewProject">New Brutus project…</button>
       <button class="btn" id="btnImportMenu">Import ▾</button>
@@ -322,7 +380,7 @@ details.schema-list summary{cursor:pointer;font-weight:600;font-size:13px;paddin
       <h2 style="font-size:16px;margin-top:18px">Collections</h2>
       <div class="cards-grid" id="homeCards"></div>
       <h2 style="font-size:16px">Recent Requests</h2>
-      <table class="tbl mt8"><thead><tr><th>Endpoint</th><th>Environment</th><th>Status</th><th>Latency</th><th>Time</th></tr></thead><tbody id="homeRecent"></tbody></table>
+      <table class="tbl mt8" id="homeRecentTbl"><thead><tr><th>Endpoint</th><th>Environment</th><th>Status</th><th>Latency</th><th>Time</th></tr></thead><tbody id="homeRecent"></tbody></table>
     </div>
   </section>
 
@@ -332,9 +390,9 @@ details.schema-list summary{cursor:pointer;font-weight:600;font-size:13px;paddin
       <h1 style="font-size:26px">Welcome to Brutus</h1>
       <p class="muted">A fast, native API client — no Electron.</p>
       <div class="mt16" style="display:flex;flex-direction:column;gap:8px;max-width:560px">
-        <div>1. Press <b>Open collection…</b> and pick a folder — try the bundled <b>sample-collection</b>.</div>
-        <div>2. Existing project? Press <b>New Brutus project…</b>, choose the project folder, and Brutus creates a <span class="mono">brutus/</span> folder inside it — inside its Git repo if it has one.</div>
-        <div>3. Pick a request on the left, then press <b>Send Request</b>.</div>
+        <div>1. Open a collection from the top bar — try the bundled <b>sample-collection</b>.</div>
+        <div>2. Existing project? Create a <b>New Brutus project</b> from the top bar: Brutus adds a <span class="mono">brutus/</span> folder inside it — inside its Git repo if it has one.</div>
+        <div>3. Pick a request in the sidebar, then press <b>Send Request</b>.</div>
         <div class="muted">Requests are plain JSON files: put the folder in Git and everything is versioned, tests included.</div>
       </div>
     </div>
@@ -547,7 +605,7 @@ details.schema-list summary{cursor:pointer;font-weight:600;font-size:13px;paddin
           <label class="switch"><input type="checkbox" id="envMaskAll" checked><span class="track"></span></label>
           <span class="weak" id="envSaveState"></span>
         </div>
-        <table class="tbl"><thead><tr><th style="width:220px">Variable</th><th style="width:92px">Type</th><th>Initial Value</th><th style="width:240px">Current Value</th><th style="width:76px"></th></tr></thead>
+        <table class="tbl" id="envVarsTbl"><thead><tr><th style="width:220px">Variable</th><th style="width:92px">Type</th><th>Initial Value</th><th style="width:240px">Current Value</th><th style="width:76px"></th></tr></thead>
         <tbody id="envVarRows"></tbody></table>
       </div>
     </div>
@@ -916,19 +974,26 @@ function applySnapshot(snap) {
   if (snap.settings) state.settings = {...state.settings, ...snap.settings};
   if (snap.avatar) state.avatar = snap.avatar;
   renderChrome(); renderEntries(); renderRecentMini(); renderGit();
-  renderHome(); renderEnvironmentsList(); renderHistory(); renderDocsList(); renderSettingsForm();
+  renderHome(); renderEnvironmentsListOnly(); renderHistory(); renderDocsList(); renderSettingsForm();
 }
 async function refreshSilent() {
   try { applySnapshot(await inv('refresh')); } catch {}
 }
 function renderChrome() {
-  $('#crumbBtn').textContent = (state.collectionName || 'No collection') + ' ⌄';
+  { const cb = $('#crumbBtn'); cb.textContent = ''; cb.append(document.createTextNode(state.collectionName || 'No collection')); const ch = document.createElement('span'); ch.className = 'chev'; cb.append(ch); }
   $('#crumbBtn').title = state.collection || 'No collection open';
   $('#envSelectBtn').textContent = state.activeEnv || 'No env';
   $('#sideEnvName').textContent = state.activeEnv || 'None';
   $('#avatarBtn').textContent = state.avatar || 'B';
   $('#entryCount').textContent = String(state.entries.length);
   $('#btnExport').style.display = state.collection ? '' : 'none';
+  const ms = $('#envSelectMobile');
+  if (ms) {
+    ms.innerHTML = '';
+    const o0 = el('option', null, 'No env'); o0.value = ''; ms.appendChild(o0);
+    state.envs.filter(n => n !== 'globals').forEach(n => { const o = el('option', null, n); o.value = n; ms.appendChild(o); });
+    ms.value = state.activeEnv || '';
+  }
 }
 function renderGit() {
   const g = state.git;
@@ -962,7 +1027,7 @@ function renderEntries() {
     const m = el('span', 'mchip m-' + (e.method || '?'), e.method || '?');
     const nm = el('span', null, e.name);
     row.append(m, nm);
-    row.addEventListener('click', () => loadEntry(e.path));
+    row.addEventListener('click', () => { $('#sidebar').classList.remove('open'); loadEntry(e.path); });
     list.appendChild(row);
   }
   if (!shown) list.appendChild(el('div', 'weak', state.entries.length ? 'No matching requests' : 'No requests yet. Open a collection, then press +.'));
@@ -2078,6 +2143,12 @@ function handleContext(row, x, y) {
 /* ---------- wiring ---------- */
 function bindStatic() {
   $$('.rail-btn[data-view-btn]').forEach(b => b.addEventListener('click', () => setView(b.dataset.viewBtn)));
+  $('#btnSidebarMobile').addEventListener('click', () => $('#sidebar').classList.toggle('open'));
+  const envMobile = $('#envSelectMobile');
+  if (envMobile) envMobile.addEventListener('change', async e => {
+    try { const r = await inv('set_env', {name: e.target.value}); state.activeEnv = r.activeEnv; state.envVars = r.envVars || {}; renderChrome(); }
+    catch (err) { toast(err); }
+  });
   $('#railPaletteBtn').addEventListener('click', openPalette);
   $('#avatarBtn').addEventListener('click', () => toast('Local workspace — no account or licence needed'));
   $('#envSelectBtn').addEventListener('click', e => {

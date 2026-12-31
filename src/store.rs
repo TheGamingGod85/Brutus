@@ -49,7 +49,15 @@ pub fn git_out(dir: &Path, args: &[&str]) -> Option<String> {
     }
 }
 
+/// Writable data dir override (set by Tauri from app_data_dir; Android sandbox).
+pub fn data_dir() -> Option<PathBuf> {
+    std::env::var_os("BRUTUS_DATA_DIR").map(PathBuf::from)
+}
+
 pub fn config_path() -> PathBuf {
+    if let Some(dir) = data_dir() {
+        return dir.join("brutus-config.json");
+    }
     if let Ok(exe) = std::env::current_exe() {
         if let Some(dir) = exe.parent() {
             return dir.join("brutus-config.json");
@@ -75,6 +83,9 @@ pub fn save_config(collection: &Path) {
 }
 
 pub fn history_path() -> PathBuf {
+    if let Some(dir) = data_dir() {
+        return dir.join("brutus-history.json");
+    }
     if let Ok(exe) = std::env::current_exe() {
         if let Some(dir) = exe.parent() {
             return dir.join("brutus-history.json");

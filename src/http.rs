@@ -137,7 +137,7 @@ pub fn pem_identity(pem: &[u8]) -> Result<reqwest::Identity, String> {
         }
     }
     match (cert, key) {
-        (Some(c), Some(k)) => reqwest::Identity::from_pkcs8_pem(c.as_bytes(), k.as_bytes())
+        (Some(c), Some(k)) => reqwest::Identity::from_pem(format!("{c}\n{k}").as_bytes())
             .map_err(|e| format!("Client certificate (PEM): {e}")),
         _ => Err(
             "Client certificate file must be a PEM containing both a CERTIFICATE block and a PRIVATE KEY block (PKCS8)"

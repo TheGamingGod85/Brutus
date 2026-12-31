@@ -89,9 +89,88 @@ jobs:
           name: brutus-${{ matrix.os }}
           path: dist-assets/
 
+  android:
+    name: Build (Android APK)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Android SDK + NDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-36 build-tools;36.0.0 ndk;27.1.12297006"
+
+      - name: Rust Android target + cargo-ndk
+        run: |
+          rustup target add aarch64-linux-android
+          cargo install cargo-ndk
+
+      # The Gradle rust plugin shells out to `npm run tauri android
+      # android-studio-script`, so the CLI must be installed locally
+      # in desktop/src-tauri (package.json), not just via npx.
+      - name: Install Tauri CLI package
+        run: npm ci --prefix desktop/src-tauri
+
+      # Optional release signing: decode the NorthPine Labs upload keystore
+      # from secrets (ANDROID_KEYSTORE_BASE64 / ANDROID_KEYSTORE_PASSWORD /
+      # ANDROID_KEY_ALIAS). Without the secrets this job falls back to a
+      # debug-signed APK so the workflow never breaks before they're set.
+      - name: Prepare release signing (if secrets are set)
+        id: signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/northpine-upload.jks" 2>/dev/null || true
+            if keytool -list -keystore "$RUNNER_TEMP/northpine-upload.jks" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "${ANDROID_KEY_ALIAS:-brutus}" >/dev/null 2>&1; then
+              {
+                echo "storePassword=$ANDROID_KEYSTORE_PASSWORD"
+                echo "keyPassword=$ANDROID_KEYSTORE_PASSWORD"
+                echo "keyAlias=${ANDROID_KEY_ALIAS:-brutus}"
+                echo "storeFile=$RUNNER_TEMP/northpine-upload.jks"
+              } > desktop/src-tauri/gen/android/keystore.properties
+              echo "signed=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "::warning::ANDROID_KEYSTORE_* secrets did not decode/verify — falling back to a debug-signed APK. Re-copy the secrets (keystore base64 must be one exact line)."
+              echo "signed=false" >> "$GITHUB_OUTPUT"
+            fi
+          else
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build Android APK (arm64, signed if secrets set)
+        env:
+          ANDROID_HOME: ${{ env.ANDROID_SDK_ROOT }}
+          NDK_HOME: ${{ env.ANDROID_SDK_ROOT }}/ndk/27.1.12297006
+        run: |
+          if [ "${{ steps.signing.outputs.signed }}" = "true" ]; then
+            npx -y @tauri-apps/cli@^2 android build --apk --target aarch64
+          else
+            npx -y @tauri-apps/cli@^2 android build --debug --apk --target aarch64
+          fi
+
+      - name: Stage + upload APK
+        run: |
+          mkdir -p dist-assets
+          find desktop/src-tauri/gen/android/app/build/outputs -name "*.apk" -exec cp {} dist-assets/brutus-android-aarch64.apk \;
+          ls -lh dist-assets
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: brutus-android
+          path: dist-assets/
+
   release:
     name: Publish GitHub Release
-    needs: build
+    needs: [build, android]
     runs-on: ubuntu-latest
     steps:
       - name: Resolve release tag

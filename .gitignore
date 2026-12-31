@@ -1,8 +1,10 @@
 /target
 /dist
+node_modules/
 brutus-config.json
 desktop/src-tauri/target/
-desktop/src-tauri/gen/
+desktop/src-tauri/gen/*
+!desktop/src-tauri/gen/android/
 
 # rustfmt / MSVC build artefacts
 **/*.rs.bk
