@@ -6,6 +6,7 @@ pub mod engine;
 pub fn run() {
     use tauri::Manager;
     tauri::Builder::default()
+        .plugin(tauri_plugin_opener::init())
         .setup(|app| {
             #[cfg(any(mobile, target_os = "android", target_os = "ios"))]
             {
@@ -55,6 +56,8 @@ pub fn run() {
             engine::get_env_vars,
             engine::validate_curl,
             engine::clear_history,
+            engine::check_update,
+            engine::open_url,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Brutus");

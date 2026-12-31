@@ -68,6 +68,22 @@ jobs:
       - name: Install Rust target
         run: rustup target add ${{ matrix.target }}
 
+      # Baked into the Tauri binary (option_env) so the in-app update
+      # check can compare itself against the latest GitHub Release.
+      # Same formula as the release job's tag resolution below.
+      - name: Resolve build tag
+        shell: bash
+        run: |
+          if [ -n "${{ inputs.tag }}" ]; then
+            echo "BRUTUS_RELEASE_TAG=${{ inputs.tag }}" >> "$GITHUB_ENV"
+          elif [ "${{ github.ref_type }}" = "tag" ]; then
+            echo "BRUTUS_RELEASE_TAG=${{ github.ref_name }}" >> "$GITHUB_ENV"
+          elif [ "${{ github.ref_name }}" = "main" ]; then
+            echo "BRUTUS_RELEASE_TAG=v$(date -u +%Y.%m.%d)-${{ github.run_number }}" >> "$GITHUB_ENV"
+          else
+            echo "BRUTUS_RELEASE_TAG=dev-${{ github.run_number }}" >> "$GITHUB_ENV"
+          fi
+
       - name: Build egui app
         run: cargo build --release --target ${{ matrix.target }}
 
@@ -116,6 +132,19 @@ jobs:
       # in desktop/src-tauri (package.json), not just via npx.
       - name: Install Tauri CLI package
         run: npm ci --prefix desktop/src-tauri
+
+      - name: Resolve build tag
+        shell: bash
+        run: |
+          if [ -n "${{ inputs.tag }}" ]; then
+            echo "BRUTUS_RELEASE_TAG=${{ inputs.tag }}" >> "$GITHUB_ENV"
+          elif [ "${{ github.ref_type }}" = "tag" ]; then
+            echo "BRUTUS_RELEASE_TAG=${{ github.ref_name }}" >> "$GITHUB_ENV"
+          elif [ "${{ github.ref_name }}" = "main" ]; then
+            echo "BRUTUS_RELEASE_TAG=v$(date -u +%Y.%m.%d)-${{ github.run_number }}" >> "$GITHUB_ENV"
+          else
+            echo "BRUTUS_RELEASE_TAG=dev-${{ github.run_number }}" >> "$GITHUB_ENV"
+          fi
 
       # Optional release signing: decode the NorthPine Labs upload keystore
       # from secrets (ANDROID_KEYSTORE_BASE64 / ANDROID_KEYSTORE_PASSWORD /

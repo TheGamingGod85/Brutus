@@ -205,6 +205,14 @@ the `ANDROID_KEYSTORE_BASE64` / `ANDROID_KEYSTORE_PASSWORD` /
 `ANDROID_KEY_ALIAS` repo secrets; without them the workflow falls back
 to a debug-signed APK.
 
+**In-app updates:** on launch the Tauri app (desktop and Android) checks
+GitHub Releases once (`check_update`); if a newer release exists it shows
+a dismissible banner with a direct download link to the right asset for
+your platform (Windows/Linux desktop binary or the Android APK). CI bakes
+the release tag into the binary (`BRUTUS_RELEASE_TAG`) for the comparison;
+local builds report as `dev`. The egui binary does not self-check — grab
+its update from the same GitHub Release if you use it.
+
 Mobile differences (no desktop folder picker exists on Android): the
 collection lives in app-private storage (`<app_data>/brutus/`, seeded on
 first launch), config/history/settings sit next to it via `BRUTUS_DATA_DIR`,

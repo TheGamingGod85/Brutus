@@ -91,6 +91,9 @@ details[open].side-sec summary::before{content:'▾ '}
 #topbar .logo{width:24px;height:24px;border-radius:6px}
 .crumb{display:flex;align-items:center;gap:7px;font-size:15px}
 .chev{display:inline-block;width:7px;height:7px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);margin-left:7px;vertical-align:middle;position:relative;top:-2px}
+#updateBar{display:flex;align-items:center;gap:10px;padding:8px 14px;background:var(--primary-c);color:#fff;font-size:13px;font-weight:500}
+#updateBar .sp{flex:1}
+#updateBar.hidden{display:none}
 .crumb .sep{color:var(--muted)}
 .top-actions{margin-left:auto;display:flex;gap:8px;align-items:center}
 .view{display:none;flex:1;overflow:hidden;flex-direction:column;min-height:0}
@@ -367,6 +370,12 @@ details.schema-list summary{cursor:pointer;font-weight:600;font-size:13px;paddin
       <button class="btn" id="btnExport">Export to Postman…</button>
     </div>
   </header>
+  <div id="updateBar" class="hidden">
+    <span id="updateText">Update available</span>
+    <span class="sp"></span>
+    <button class="btn btn-sm btn-primary" id="btnUpdateDownload">Download</button>
+    <button class="icon-btn" id="btnUpdateDismiss" title="Dismiss">×</button>
+  </div>
 
   <!-- HOME -->
   <section class="view" id="view-home">
@@ -2460,6 +2469,25 @@ function renderEnvQuick() {
   c.appendChild(add);
 }
 
+/* ---------- in-app update check (GitHub Releases) ---------- */
+async function checkUpdate() {
+  try {
+    const r = await inv('check_update');
+    if (!r || !r.isNew || !r.latest) return;
+    if (localStorage.getItem('brutusDismissedUpdate') === r.latest) return;
+    $('#updateText').textContent = `Update available: ${r.latest} (you have ${r.current})`;
+    $('#updateBar').classList.remove('hidden');
+    $('#btnUpdateDownload').onclick = async () => {
+      try { await inv('open_url', { url: r.assetUrl || r.htmlUrl }); }
+      catch (e) { toast(String(e)); }
+    };
+    $('#btnUpdateDismiss').onclick = () => {
+      localStorage.setItem('brutusDismissedUpdate', r.latest);
+      $('#updateBar').classList.add('hidden');
+    };
+  } catch { /* offline or GitHub unreachable: stay silent */ }
+}
+
 /* ---------- boot ---------- */
 async function boot() {
   bindStatic();
@@ -2487,6 +2515,7 @@ async function boot() {
     s.classList.add('gone');
     setTimeout(() => s.remove(), 600);
   }, wait);
+  setTimeout(checkUpdate, 3500);
   setTimeout(tickMonitors, 5000);
   setInterval(tickMonitors, 30000);
   setInterval(() => { if (state.view === 'monitors') refreshMocks(); }, 3000);

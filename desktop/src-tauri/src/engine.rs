@@ -3488,6 +3488,76 @@ pub fn validate_curl(text: String) -> Result<serde_json::Value, String> {
     }
 }
 
+/// Release tag baked in at build time by CI (falls back to "dev" locally).
+pub const CURRENT_TAG: &str = match option_env!("BRUTUS_RELEASE_TAG") {
+    Some(v) => v,
+    None => "dev",
+};
+
+#[tauri::command]
+pub async fn check_update() -> Result<serde_json::Value, String> {
+    let current = CURRENT_TAG.to_string();
+    let body = tauri::async_runtime::spawn_blocking(move || -> Result<String, String> {
+        let client = reqwest::blocking::Client::builder()
+            .timeout(Duration::from_secs(10))
+            .build()
+            .map_err(|e| e.to_string())?;
+        let resp = client
+            .get("https://api.github.com/repos/TheGamingGod85/Brutus/releases/latest")
+            .header("User-Agent", "Brutus-Updater")
+            .header("Accept", "application/vnd.github+json")
+            .send()
+            .map_err(|e| e.to_string())?;
+        resp.text().map_err(|e| e.to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())??;
+    let v: serde_json::Value = serde_json::from_str(&body).map_err(|e| e.to_string())?;
+    let latest = v["tag_name"].as_str().unwrap_or("").to_string();
+    let html = v["html_url"].as_str().unwrap_or("").to_string();
+    let want = if cfg!(target_os = "android") {
+        "android"
+    } else if cfg!(windows) {
+        "windows"
+    } else {
+        "linux"
+    };
+    let mut asset_url = String::new();
+    if let Some(assets) = v["assets"].as_array() {
+        for a in assets {
+            let name = a["name"].as_str().unwrap_or("");
+            let lname = name.to_lowercase();
+            let matches = if want == "android" {
+                lname.contains("android") && lname.ends_with(".apk")
+            } else {
+                lname.contains("desktop") && lname.contains(want)
+            };
+            if matches {
+                asset_url = a["browser_download_url"].as_str().unwrap_or("").to_string();
+                break;
+            }
+        }
+    }
+    Ok(serde_json::json!({
+        "current": current,
+        "latest": latest,
+        "htmlUrl": html,
+        "assetUrl": asset_url,
+        "isNew": !latest.is_empty() && latest != current,
+    }))
+}
+
+#[tauri::command]
+pub async fn open_url(app: tauri::AppHandle, url: String) -> Result<(), String> {
+    if !url.starts_with("https://github.com/") {
+        return Err("Only GitHub release URLs can be opened".into());
+    }
+    use tauri_plugin_opener::OpenerExt;
+    app.opener()
+        .open_url(url, None::<&str>)
+        .map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 pub async fn clear_history(state: tauri::State<'_, AppState>) -> Result<serde_json::Value, String> {
     let mut inner = state.lock()?;
